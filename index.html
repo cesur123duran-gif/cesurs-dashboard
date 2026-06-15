@@ -1,0 +1,938 @@
+cat > /mnt/user-data/outputs/cesur_dashboard.html << 'HTMLEOF'
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cesur's Dashboard</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;background:#0f1011;color:#e8e9ec;min-height:100vh;font-size:14px;}
+
+/* ── Layout ── */
+.app{display:flex;min-height:100vh;}
+
+/* ── Sidebar ── */
+.sidebar{width:230px;background:#15161a;border-right:1px solid #252629;padding:24px 14px;display:flex;flex-direction:column;gap:3px;position:fixed;top:0;left:0;bottom:0;overflow-y:auto;z-index:100;transition:transform .3s;}
+.logo{font-size:17px;font-weight:700;color:#00d4aa;padding:0 8px 18px;border-bottom:1px solid #252629;margin-bottom:8px;letter-spacing:-.5px;}
+.logo span{color:#6b7280;font-weight:400;font-size:11px;display:block;margin-top:2px;}
+.nav-section{font-size:10px;color:#3a3b40;text-transform:uppercase;letter-spacing:.1em;padding:12px 10px 4px;}
+.nav-item{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:7px;cursor:pointer;color:#6b7280;transition:all .15s;font-size:13px;border:none;background:none;width:100%;text-align:left;}
+.nav-item:hover{background:#1e2025;color:#e8e9ec;}
+.nav-item.active{background:#0d2e28;color:#00d4aa;}
+.nav-item i{font-size:17px;}
+
+/* ── Challenge Badge ── */
+.challenge-badge{background:#1a1b1e;border:1px solid #252629;border-radius:9px;padding:12px;margin:10px 0 4px;}
+.cb-title{font-size:11px;color:#6b7280;margin-bottom:6px;}
+.cb-days{font-size:22px;font-weight:700;color:#00d4aa;}
+.cb-sub{font-size:11px;color:#6b7280;margin-top:1px;}
+.cb-bar-wrap{height:4px;background:#252629;border-radius:100px;margin-top:8px;}
+.cb-bar{height:100%;background:#00d4aa;border-radius:100px;transition:width .5s;}
+.cb-weight-row{display:flex;justify-content:space-between;margin-top:6px;font-size:11px;color:#3a3b40;}
+
+/* ── Main ── */
+.main{margin-left:230px;flex:1;padding:24px 28px;min-width:0;}
+
+/* ── Day Banner ── */
+.day-banner{background:#15161a;border:1px solid #252629;border-radius:12px;padding:18px 22px;margin-bottom:20px;}
+.day-banner-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;}
+.day-title{font-size:20px;font-weight:700;}
+.day-sub{font-size:12px;color:#6b7280;margin-top:2px;}
+.time-big{font-size:26px;font-weight:700;color:#00d4aa;font-variant-numeric:tabular-nums;}
+.progress-bar-wrap{background:#252629;border-radius:100px;height:5px;overflow:hidden;}
+.progress-bar-fill{height:100%;background:#00d4aa;border-radius:100px;transition:width 1s;}
+.progress-labels{display:flex;justify-content:space-between;margin-top:5px;font-size:11px;color:#3a3b40;}
+
+/* ── Stats Row ── */
+.stats-row{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:20px;}
+.stat-card{background:#1a1b1e;border:1px solid #252629;border-radius:9px;padding:12px;}
+.stat-label{font-size:11px;color:#6b7280;margin-bottom:4px;}
+.stat-val{font-size:17px;font-weight:700;color:#e8e9ec;}
+.stat-unit{font-size:10px;color:#3a3b40;}
+.stat-bar-wrap{height:3px;background:#252629;border-radius:100px;margin-top:8px;}
+.stat-bar{height:100%;border-radius:100px;}
+
+/* ── Pages ── */
+.page{display:none;}
+.page.active{display:block;}
+.page-title{font-size:17px;font-weight:600;margin-bottom:16px;display:flex;align-items:center;gap:8px;}
+.page-title i{color:#00d4aa;font-size:19px;}
+
+/* ── Inputs & Buttons ── */
+.task-input{flex:1;background:#1a1b1e;border:1px solid #2e2f34;color:#e8e9ec;border-radius:7px;padding:9px 12px;font-size:13px;outline:none;font-family:inherit;}
+.task-input:focus{border-color:#00d4aa;}
+.task-input-row{display:flex;gap:8px;margin-bottom:14px;}
+.btn{background:#00d4aa;color:#0f1011;border:none;border-radius:7px;padding:9px 14px;font-weight:600;cursor:pointer;font-size:13px;display:flex;align-items:center;gap:5px;transition:opacity .15s;font-family:inherit;white-space:nowrap;}
+.btn:hover{opacity:.85;}
+.btn-ghost{background:#1a1b1e;color:#6b7280;border:1px solid #2e2f34;}
+.btn-ghost:hover{color:#e8e9ec;background:#252629;}
+.btn-sm{padding:6px 10px;font-size:12px;}
+.btn-red{background:#e05252;color:#fff;}
+
+/* ── Cards ── */
+.card{background:#1a1b1e;border:1px solid #252629;border-radius:10px;padding:16px;}
+.card-title{font-size:13px;font-weight:600;color:#e8e9ec;margin-bottom:12px;display:flex;align-items:center;gap:7px;}
+.card-title i{color:#00d4aa;}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+
+/* ── Task Items ── */
+.task-list{display:flex;flex-direction:column;gap:7px;}
+.task-item{background:#1a1b1e;border:1px solid #252629;border-radius:7px;padding:11px 12px;display:flex;align-items:center;gap:10px;}
+.task-item.done{opacity:.45;}
+.task-check{width:19px;height:19px;border-radius:4px;border:2px solid #3a3b40;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all .15s;background:transparent;}
+.task-item.done .task-check{background:#00d4aa;border-color:#00d4aa;}
+.task-text{flex:1;color:#e8e9ec;font-size:13px;}
+.task-item.done .task-text{text-decoration:line-through;color:#6b7280;}
+.task-delete{background:none;border:none;color:#3a3b40;cursor:pointer;padding:3px;border-radius:4px;}
+.task-delete:hover{color:#e05252;}
+
+/* ── Timers ── */
+.timer-display{font-size:42px;font-weight:700;color:#00d4aa;font-variant-numeric:tabular-nums;text-align:center;margin:12px 0;}
+.timer-btn-row{display:flex;gap:8px;justify-content:center;}
+.timer-status{text-align:center;font-size:12px;color:#6b7280;margin-top:4px;}
+.squat-big{text-align:center;padding:8px 0;}
+.squat-num{font-size:48px;font-weight:700;color:#f5a623;}
+.squat-label{font-size:12px;color:#6b7280;margin-top:2px;}
+.squat-next{font-size:12px;color:#3a3b40;margin-top:6px;}
+
+/* ── Macros ── */
+.macro-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px;}
+.macro-card{background:#1a1b1e;border:1px solid #252629;border-radius:9px;padding:14px;text-align:center;}
+.macro-label{font-size:11px;color:#6b7280;margin-bottom:5px;}
+.macro-val{font-size:24px;font-weight:700;}
+.macro-unit{font-size:11px;color:#6b7280;}
+.macro-left{font-size:10px;color:#3a3b40;margin-top:3px;}
+.macro-progress{height:3px;background:#252629;border-radius:100px;margin-top:8px;}
+.macro-fill{height:100%;border-radius:100px;}
+.fill-green{background:#00d4aa;}
+.fill-amber{background:#f5a623;}
+.fill-blue{background:#4a9eff;}
+.fill-red{background:#e05252;}
+.fill-purple{background:#a855f7;}
+.fill-pink{background:#ec4899;}
+
+/* ── Meals ── */
+.meal-item{background:#15161a;border:1px solid #252629;border-radius:7px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;margin-bottom:7px;}
+.meal-name{font-size:13px;font-weight:500;}
+.meal-macros{font-size:11px;color:#6b7280;margin-top:1px;}
+.meal-kcal{font-size:14px;font-weight:600;color:#00d4aa;}
+
+/* ── Habits ── */
+.habit-card{background:#1a1b1e;border:1px solid #252629;border-radius:9px;padding:14px;margin-bottom:8px;}
+.habit-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
+.habit-name{font-weight:500;font-size:13px;display:flex;align-items:center;gap:7px;}
+.habit-name i{color:#00d4aa;font-size:17px;}
+.habit-done-btn{padding:5px 12px;border-radius:100px;font-size:12px;font-weight:600;border:1.5px solid #2e2f34;background:none;color:#6b7280;cursor:pointer;transition:all .15s;font-family:inherit;}
+.habit-done-btn.done{background:#0d2e28;border-color:#00d4aa;color:#00d4aa;}
+.habit-streak{font-size:11px;color:#6b7280;}
+.habit-streak strong{color:#f5a623;}
+
+/* ── Textarea ── */
+.notes-area{width:100%;background:#1a1b1e;border:1px solid #252629;color:#e8e9ec;border-radius:9px;padding:14px;font-size:13px;font-family:inherit;resize:vertical;min-height:140px;outline:none;line-height:1.6;}
+.notes-area:focus{border-color:#00d4aa;}
+
+/* ── Learn ── */
+.learn-ring-wrap{display:flex;flex-direction:column;align-items:center;padding:8px 0 16px;}
+.learn-timer-big{font-size:52px;font-weight:700;color:#00d4aa;font-variant-numeric:tabular-nums;}
+.learn-label{font-size:12px;color:#6b7280;margin-top:2px;}
+.learn-streak-row{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:13px;color:#6b7280;}
+.learn-streak-row strong{color:#f5a623;font-size:16px;}
+.learn-check-item{background:#15161a;border:1px solid #252629;border-radius:8px;padding:13px 14px;display:flex;align-items:center;gap:12px;margin-bottom:8px;}
+.learn-check-item.done{background:#0b1a14;border-color:#0d2e28;}
+.lcheck{width:22px;height:22px;border-radius:5px;border:2px solid #3a3b40;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all .2s;background:transparent;}
+.learn-check-item.done .lcheck{background:#00d4aa;border-color:#00d4aa;}
+.lcheck-text{flex:1;font-size:13px;color:#e8e9ec;}
+.learn-check-item.done .lcheck-text{text-decoration:line-through;color:#4a4b50;}
+.lcheck-tag{font-size:10px;padding:2px 8px;border-radius:100px;background:#1e2e2b;color:#00a882;font-weight:500;white-space:nowrap;}
+.today-box{background:#0b1a14;border:1px solid #0d3326;border-radius:10px;padding:16px 18px;margin-bottom:18px;display:flex;align-items:center;gap:16px;}
+.tlb-icon{font-size:28px;color:#00d4aa;}
+.tlb-text{flex:1;}
+.tlb-title{font-size:15px;font-weight:600;color:#e8e9ec;}
+.tlb-sub{font-size:12px;color:#6b7280;margin-top:2px;}
+
+/* ── Valorant ── */
+.val-header{background:linear-gradient(135deg,#1a0a0a,#1a1010 60%,#1a1b1e);border:1px solid #3d1a1a;border-radius:12px;padding:20px 22px;margin-bottom:18px;display:flex;align-items:center;gap:18px;}
+.val-logo{font-size:13px;font-weight:800;color:#ff4655;letter-spacing:.15em;text-transform:uppercase;}
+.val-sub{font-size:12px;color:#6b7280;margin-top:2px;}
+.val-stat-big{text-align:right;}
+.val-stat-num{font-size:32px;font-weight:700;color:#ff4655;font-variant-numeric:tabular-nums;}
+.val-stat-label{font-size:11px;color:#6b7280;}
+.set-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:14px;}
+.set-item{background:#1a1b1e;border:2px solid #252629;border-radius:10px;padding:10px 6px;text-align:center;cursor:pointer;transition:all .2s;position:relative;}
+.set-item:hover{border-color:#3d1a1a;background:#1e1515;}
+.set-item.done{background:#1a0a0a;border-color:#ff4655;}
+.set-item.done .set-num{color:#ff4655;}
+.set-num{font-size:18px;font-weight:700;color:#3a3b40;transition:color .2s;}
+.set-label{font-size:9px;color:#3a3b40;margin-top:2px;}
+.set-time-inp{width:100%;background:#15161a;border:1px solid #252629;color:#ff4655;border-radius:5px;padding:4px 6px;font-size:12px;text-align:center;outline:none;font-family:inherit;margin-top:6px;font-variant-numeric:tabular-nums;}
+.set-time-inp:focus{border-color:#ff4655;}
+.set-item.done .set-time-inp{border-color:#3d1a1a;}
+.val-progress-wrap{display:flex;flex-direction:column;align-items:center;padding:8px 0;}
+.val-progress-ring{position:relative;width:110px;height:110px;}
+.val-progress-ring svg{transform:rotate(-90deg);}
+.val-progress-center{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;}
+.val-progress-pct{font-size:22px;font-weight:700;color:#ff4655;}
+.val-progress-sub{font-size:10px;color:#6b7280;}
+.val-best-row{background:#15161a;border:1px solid #252629;border-radius:8px;padding:10px 12px;margin-top:10px;}
+.val-best-label{font-size:11px;color:#6b7280;margin-bottom:4px;}
+.val-best-val{font-size:20px;font-weight:700;color:#f5a623;font-variant-numeric:tabular-nums;}
+.val-avg-val{font-size:13px;color:#6b7280;margin-top:2px;}
+.val-week{display:flex;gap:8px;flex-wrap:wrap;}
+
+/* ── Custom Habits ── */
+.custom-habit-card{background:#1a1b1e;border:1px solid #252629;border-radius:9px;padding:14px;margin-bottom:8px;display:flex;align-items:center;gap:12px;}
+.custom-habit-icon{font-size:22px;width:36px;text-align:center;}
+.custom-habit-body{flex:1;}
+.custom-habit-name{font-weight:500;font-size:13px;color:#e8e9ec;}
+.custom-habit-streak{font-size:11px;color:#6b7280;margin-top:2px;}
+.custom-habit-streak strong{color:#f5a623;}
+.custom-check-btn{padding:6px 14px;border-radius:100px;font-size:12px;font-weight:600;border:1.5px solid #2e2f34;background:none;color:#6b7280;cursor:pointer;transition:all .15s;font-family:inherit;white-space:nowrap;}
+.custom-check-btn.done{background:#0d2e28;border-color:#00d4aa;color:#00d4aa;}
+
+/* ── Cat ── */
+.cat-box{background:linear-gradient(135deg,#1a1228,#15161a);border:1px solid #4a1d6b;border-radius:12px;padding:20px 22px;margin-bottom:18px;display:flex;align-items:center;gap:18px;}
+.cat-emoji{font-size:42px;}
+.cat-body{flex:1;}
+.cat-title{font-size:16px;font-weight:700;color:#e8e9ec;}
+.cat-sub{font-size:12px;color:#6b7280;margin-top:2px;}
+.cat-btn{padding:8px 20px;border-radius:100px;font-size:13px;font-weight:600;border:1.5px solid #6b21a8;background:none;color:#a855f7;cursor:pointer;transition:all .15s;font-family:inherit;}
+.cat-btn.done{background:#1e0d33;border-color:#a855f7;color:#a855f7;}
+.cat-streak{font-size:13px;color:#6b7280;margin-top:8px;}
+.cat-streak strong{color:#f5a623;}
+
+/* ── Empty State ── */
+.empty-state{text-align:center;padding:28px 20px;color:#3a3b40;}
+.empty-state i{font-size:32px;display:block;margin-bottom:8px;}
+
+/* ── Mobile Hamburger ── */
+.hamburger{display:none;position:fixed;top:14px;left:14px;z-index:200;background:#15161a;border:1px solid #252629;border-radius:8px;padding:8px;cursor:pointer;color:#e8e9ec;font-size:20px;}
+.sidebar-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:99;}
+
+/* ── Responsive ── */
+@media(max-width:768px){
+  .hamburger{display:flex;align-items:center;justify-content:center;}
+  .sidebar{transform:translateX(-100%);}
+  .sidebar.open{transform:translateX(0);}
+  .sidebar-overlay.open{display:block;}
+  .main{margin-left:0;padding:16px;padding-top:56px;}
+  .stats-row{grid-template-columns:repeat(2,1fr);}
+  .stats-row .stat-card:last-child{grid-column:span 2;}
+  .two-col{grid-template-columns:1fr;}
+  .macro-grid{grid-template-columns:1fr 1fr;}
+  .macro-grid .macro-card:last-child{grid-column:span 2;}
+  .set-grid{grid-template-columns:repeat(5,1fr);}
+  .val-header{flex-direction:column;gap:10px;text-align:center;}
+  .val-stat-big{text-align:center;}
+  .day-banner-top{flex-direction:column;gap:8px;align-items:flex-start;}
+  .task-input-row{flex-wrap:wrap;}
+}
+@media(max-width:480px){
+  .set-grid{grid-template-columns:repeat(5,1fr);}
+  .set-item{padding:8px 4px;}
+  .set-num{font-size:15px;}
+}
+</style>
+</head>
+<body>
+
+<button class="hamburger" onclick="toggleSidebar()" aria-label="Menü">
+  <i class="ti ti-menu-2"></i>
+</button>
+<div class="sidebar-overlay" id="overlay" onclick="toggleSidebar()"></div>
+
+<div class="app">
+<nav class="sidebar" id="sidebar">
+  <div class="logo">Cesur<span>1,75m · 120kg → Ziel: &lt;100kg</span></div>
+  <div class="challenge-badge">
+    <div class="cb-title">🏆 100-Tage-Challenge</div>
+    <div class="cb-days"><span id="cbDay">1</span> <span style="font-size:13px;font-weight:400;color:#6b7280;">/ 100 Tage</span></div>
+    <div class="cb-sub" id="cbSub">120kg → Ziel: unter 100kg</div>
+    <div class="cb-bar-wrap"><div class="cb-bar" id="cbBar" style="width:1%"></div></div>
+    <div class="cb-weight-row"><span>120 kg</span><span id="cbPct">1%</span><span>&lt;100 kg</span></div>
+  </div>
+  <div class="nav-section">Täglich</div>
+  <button class="nav-item active" onclick="navigate('tasks',this)"><i class="ti ti-check"></i> Aufgaben</button>
+  <button class="nav-item" onclick="navigate('training',this)"><i class="ti ti-barbell"></i> Training</button>
+  <button class="nav-item" onclick="navigate('diet',this)"><i class="ti ti-salad"></i> Diätplan</button>
+  <button class="nav-item" onclick="navigate('learn',this)"><i class="ti ti-book"></i> Lernen</button>
+  <button class="nav-item" onclick="navigate('valorant',this)"><i class="ti ti-crosshair"></i> Valorant</button>
+  <button class="nav-item" onclick="navigate('cat',this)"><i class="ti ti-paw"></i> Katzen</button>
+  <button class="nav-item" onclick="navigate('custom',this)"><i class="ti ti-plus"></i> Eigene Habits</button>
+  <div class="nav-section">Mehr</div>
+  <button class="nav-item" onclick="navigate('habits',this)"><i class="ti ti-flame"></i> Gewohnheiten</button>
+  <button class="nav-item" onclick="navigate('notes',this)"><i class="ti ti-notes"></i> Notizen</button>
+  <button class="nav-item" onclick="navigate('challenge',this)"><i class="ti ti-trophy"></i> Challenge Log</button>
+</nav>
+
+<main class="main">
+
+  <!-- Day Banner -->
+  <div class="day-banner">
+    <div class="day-banner-top">
+      <div><div class="day-title" id="dayTitle">Montag</div><div class="day-sub">Bleib konsequent — jeder Tag zählt. 💪</div></div>
+      <div class="time-big" id="liveClock">--:--:--</div>
+    </div>
+    <div class="progress-bar-wrap"><div class="progress-bar-fill" id="dayProgress" style="width:0%"></div></div>
+    <div class="progress-labels"><span>00:00</span><span id="dayPct">0% des Tages</span><span>23:59</span></div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-row">
+    <div class="stat-card"><div class="stat-label">Kalorien</div><div class="stat-val"><span id="sKcal">0</span><span class="stat-unit"> /1500</span></div><div class="stat-bar-wrap"><div class="stat-bar fill-green" id="sKcalBar" style="width:0%"></div></div></div>
+    <div class="stat-card"><div class="stat-label">Protein</div><div class="stat-val"><span id="sProt">0</span><span class="stat-unit">g /150</span></div><div class="stat-bar-wrap"><div class="stat-bar fill-amber" id="sProtBar" style="width:0%"></div></div></div>
+    <div class="stat-card"><div class="stat-label">Wasser</div><div class="stat-val"><span id="sWater">0.0</span><span class="stat-unit">L /3</span></div><div class="stat-bar-wrap"><div class="stat-bar fill-blue" id="sWaterBar" style="width:0%"></div></div></div>
+    <div class="stat-card"><div class="stat-label">Lernen</div><div class="stat-val" id="sLearn">–</div><div class="stat-bar-wrap"><div class="stat-bar fill-purple" id="sLearnBar" style="width:0%"></div></div></div>
+    <div class="stat-card"><div class="stat-label">Aim Sets</div><div class="stat-val"><span id="sAim">0</span><span class="stat-unit">/10</span></div><div class="stat-bar-wrap"><div class="stat-bar fill-red" id="sAimBar" style="width:0%"></div></div></div>
+  </div>
+
+  <!-- ═══════════ TASKS ═══════════ -->
+  <div class="page active" id="page-tasks">
+    <div class="page-title"><i class="ti ti-check"></i> Aufgaben des Tages</div>
+    <div class="task-input-row">
+      <input class="task-input" id="taskInput" placeholder="Neue Aufgabe..." onkeydown="if(event.key==='Enter')addTask()">
+      <button class="btn" onclick="addTask()"><i class="ti ti-plus"></i> Hinzufügen</button>
+      <button class="btn btn-ghost" onclick="clearDone()">Erledigte löschen</button>
+    </div>
+    <div class="task-list" id="taskList"></div>
+  </div>
+
+  <!-- ═══════════ TRAINING ═══════════ -->
+  <div class="page" id="page-training">
+    <div class="page-title"><i class="ti ti-barbell"></i> Training</div>
+    <div class="two-col">
+      <div class="card">
+        <div class="card-title"><i class="ti ti-run"></i> Laufband — Ziel: 60 Min</div>
+        <div class="timer-display" id="treadTimer">60:00</div>
+        <div class="timer-status" id="treadStatus">Bereit zum Starten</div>
+        <div class="timer-btn-row" style="margin-top:12px;">
+          <button class="btn" onclick="startTread()">▶ Start</button>
+          <button class="btn btn-ghost" onclick="pauseTread()">⏸ Pause</button>
+          <button class="btn btn-ghost" onclick="resetTread()">↺ Reset</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title"><i class="ti ti-body-scan"></i> Kniebeugen — alle 45 Min</div>
+        <div class="squat-big">
+          <div class="squat-num" id="squatCount">0</div>
+          <div class="squat-label">Reps heute</div>
+          <div class="squat-next" id="squatNext">Jetzt loslegen</div>
+        </div>
+        <div style="display:flex;gap:8px;justify-content:center;margin-top:12px;">
+          <button class="btn" onclick="logSquats()">+10 Kniebeugen</button>
+          <button class="btn btn-ghost btn-sm" onclick="resetSquats()">Reset</button>
+        </div>
+        <div style="margin-top:10px;text-align:center;">
+          <button class="btn btn-ghost btn-sm" onclick="toggleSquatAlarm()" id="squatAlarmBtn">🔔 Alarm (45 Min)</button>
+        </div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px;">
+      <div class="card-title"><i class="ti ti-dumbbell"></i> Körpergewicht-Krafttraining</div>
+      <div class="task-list" id="workoutList"></div>
+      <div style="margin-top:12px;display:flex;gap:8px;">
+        <input class="task-input" id="workoutInput" placeholder="Übung hinzufügen..." onkeydown="if(event.key==='Enter')addWorkout()">
+        <button class="btn btn-sm" onclick="addWorkout()"><i class="ti ti-plus"></i></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════ DIET ═══════════ -->
+  <div class="page" id="page-diet">
+    <div class="page-title"><i class="ti ti-salad"></i> Diätplan</div>
+    <div class="macro-grid">
+      <div class="macro-card"><div class="macro-label">Kalorien</div><div><span class="macro-val" id="kcalVal">0</span><span class="macro-unit"> / 1500 kcal</span></div><div class="macro-left" id="kcalLeft">1500 verbleibend</div><div class="macro-progress"><div class="macro-fill fill-green" id="kcalBar" style="width:0%"></div></div></div>
+      <div class="macro-card"><div class="macro-label">Protein</div><div><span class="macro-val" id="protVal">0</span><span class="macro-unit"> g / 150g</span></div><div class="macro-left" id="protLeft">150g verbleibend</div><div class="macro-progress"><div class="macro-fill fill-amber" id="protBar" style="width:0%"></div></div></div>
+      <div class="macro-card"><div class="macro-label">Wasser</div><div><span class="macro-val" id="waterVal">0.0</span><span class="macro-unit"> L / 3L</span></div><div class="macro-left" id="waterLeft">3L verbleibend</div><div class="macro-progress"><div class="macro-fill fill-blue" id="waterBar" style="width:0%"></div></div></div>
+    </div>
+    <div style="display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap;">
+      <button class="btn btn-ghost btn-sm" onclick="addWater(0.25)">+0.25L</button>
+      <button class="btn btn-ghost btn-sm" onclick="addWater(0.5)">+0.5L</button>
+      <button class="btn btn-ghost btn-sm" onclick="addWater(1)">+1L</button>
+      <button class="btn btn-ghost btn-sm" onclick="resetWater()" style="color:#555;">Reset Wasser</button>
+    </div>
+    <div class="card">
+      <div class="card-title"><i class="ti ti-bowl-spoon"></i> Mahlzeiten</div>
+      <div class="task-input-row" style="margin-bottom:10px;flex-wrap:wrap;">
+        <input class="task-input" id="mealName" placeholder="Mahlzeit (z.B. 200g Lachs)">
+        <input class="task-input" id="mealKcal" placeholder="kcal" type="number" style="width:80px;flex:none;">
+        <input class="task-input" id="mealProt" placeholder="Prot.g" type="number" style="width:80px;flex:none;">
+        <button class="btn" onclick="addMeal()"><i class="ti ti-plus"></i></button>
+      </div>
+      <div id="mealLog"><div class="empty-state"><i class="ti ti-bowl-spoon"></i><p>Noch keine Mahlzeiten</p></div></div>
+    </div>
+  </div>
+
+  <!-- ═══════════ LERNEN ═══════════ -->
+  <div class="page" id="page-learn">
+    <div class="page-title"><i class="ti ti-book"></i> Lernen</div>
+    <div class="today-box">
+      <i class="ti ti-book-2 tlb-icon"></i>
+      <div class="tlb-text"><div class="tlb-title">Heute: 30 Min Kurs</div><div class="tlb-sub" id="learnTodayStatus">Noch nicht gestartet</div></div>
+      <div style="font-size:13px;font-weight:600;color:#00d4aa;" id="learnTodayDone"></div>
+    </div>
+    <div class="two-col">
+      <div class="card">
+        <div class="card-title"><i class="ti ti-clock"></i> Lern-Timer — 30 Min</div>
+        <div class="learn-ring-wrap">
+          <div class="learn-timer-big" id="learnTimer">30:00</div>
+          <div class="learn-label" id="learnTimerStatus">Bereit</div>
+          <div class="learn-streak-row">Streak: <strong id="learnStreak">0</strong> 🔥 Tage in Folge</div>
+        </div>
+        <div class="timer-btn-row">
+          <button class="btn" onclick="startLearn()">▶ Start</button>
+          <button class="btn btn-ghost" onclick="pauseLearn()">⏸ Pause</button>
+          <button class="btn btn-ghost" onclick="resetLearn()">↺ Reset</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title"><i class="ti ti-certificate"></i> Mein Kurs</div>
+        <div style="margin-bottom:12px;"><div style="font-size:11px;color:#6b7280;margin-bottom:4px;">Kursname</div><input class="task-input" id="courseNameInput" placeholder="z.B. Python für Anfänger..." style="width:100%;" oninput="saveCourseName()"></div>
+        <div style="margin-bottom:12px;"><div style="font-size:11px;color:#6b7280;margin-bottom:4px;">Fortschritt</div><input class="task-input" id="courseProgress" placeholder="Kapitel / Lektion" style="width:100%;" oninput="saveCourseName()"></div>
+        <div><div style="font-size:11px;color:#6b7280;margin-bottom:6px;">Tage gelernt gesamt</div><div style="font-size:26px;font-weight:700;color:#00d4aa;"><span id="learnDaysTotal">0</span><span style="font-size:13px;color:#6b7280;"> Tage</span></div></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px;">
+      <div class="card-title"><i class="ti ti-list-check"></i> Tägliche Lern-Checkliste</div>
+      <div id="learnChecklist"></div>
+      <div style="margin-top:12px;display:flex;gap:8px;">
+        <input class="task-input" id="learnTaskInput" placeholder="Neuen Punkt hinzufügen..." onkeydown="if(event.key==='Enter')addLearnTask()">
+        <button class="btn btn-sm" onclick="addLearnTask()"><i class="ti ti-plus"></i></button>
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px;">
+      <div class="card-title"><i class="ti ti-calendar-week"></i> Diese Woche</div>
+      <div id="learnWeek" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
+    </div>
+  </div>
+
+  <!-- ═══════════ VALORANT ═══════════ -->
+  <div class="page" id="page-valorant">
+    <div class="page-title"><i class="ti ti-crosshair"></i> Valorant — Aim Training</div>
+    <div class="val-header">
+      <div style="flex:1;">
+        <div class="val-logo">Aim Training</div>
+        <div class="val-sub">10 Sets · 100 bewegende Bots pro Set · Zeit pro Set eintragen</div>
+      </div>
+      <div class="val-stat-big">
+        <div class="val-stat-num"><span id="valSetsToday">0</span>/10</div>
+        <div class="val-stat-label">Sets heute</div>
+      </div>
+    </div>
+    <div class="two-col" style="margin-bottom:16px;">
+      <div class="card">
+        <div class="card-title"><i class="ti ti-target"></i> Sets — Klicken zum Abhaken + Zeit eintragen</div>
+        <div class="set-grid" id="setGrid"></div>
+        <div style="display:flex;gap:8px;margin-top:4px;">
+          <button class="btn btn-ghost btn-sm" onclick="resetSets()">↺ Alle zurücksetzen</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title"><i class="ti ti-chart-pie"></i> Heutiger Fortschritt</div>
+        <div class="val-progress-wrap">
+          <div class="val-progress-ring">
+            <svg width="110" height="110" viewBox="0 0 110 110">
+              <circle cx="55" cy="55" r="46" fill="none" stroke="#252629" stroke-width="9"/>
+              <circle cx="55" cy="55" r="46" fill="none" stroke="#ff4655" stroke-width="9"
+                stroke-dasharray="289" id="valArc" stroke-dashoffset="289" stroke-linecap="round"/>
+            </svg>
+            <div class="val-progress-center">
+              <div class="val-progress-pct" id="valPct">0%</div>
+              <div class="val-progress-sub">fertig</div>
+            </div>
+          </div>
+          <div style="margin-top:10px;font-size:13px;color:#6b7280;text-align:center;" id="valMotivation">Los geht's — Set 1 wartet!</div>
+        </div>
+        <div class="val-best-row">
+          <div class="val-best-label">⚡ Bestes Set heute</div>
+          <div class="val-best-val" id="valBest">– Sek</div>
+          <div class="val-avg-val" id="valAvg">Ø Durchschnitt: – Sek</div>
+        </div>
+        <div style="margin-top:10px;border-top:1px solid #252629;padding-top:10px;">
+          <div style="display:flex;justify-content:space-between;font-size:12px;color:#6b7280;margin-bottom:4px;"><span>Bots heute</span><span style="color:#ff4655;font-weight:600;" id="valBots">0</span></div>
+          <div style="display:flex;justify-content:space-between;font-size:12px;color:#6b7280;margin-bottom:4px;"><span>Sessions gesamt</span><span style="color:#e8e9ec;font-weight:600;" id="valTotalSessions">0</span></div>
+          <div style="display:flex;justify-content:space-between;font-size:12px;color:#6b7280;"><span>Streak</span><span style="color:#f5a623;font-weight:600;" id="valStreak">0 🔥</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card-title"><i class="ti ti-calendar-week"></i> Diese Woche</div>
+      <div class="val-week" id="valWeek"></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><i class="ti ti-notes"></i> Aim-Notizen & Tipps</div>
+      <textarea class="notes-area" id="valNotes" placeholder="z.B. Sensitivity, Crosshair-Settings, was verbessert werden soll..." style="min-height:100px;"></textarea>
+      <div style="margin-top:8px;display:flex;justify-content:flex-end;">
+        <button class="btn btn-sm" id="valSaveBtn" onclick="saveValNotes()"><i class="ti ti-device-floppy"></i> Speichern</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════ KATZEN ═══════════ -->
+  <div class="page" id="page-cat">
+    <div class="page-title"><i class="ti ti-paw"></i> Katzen kämmen</div>
+    <div class="cat-box">
+      <div class="cat-emoji">🐱</div>
+      <div class="cat-body">
+        <div class="cat-title">Tägliches Katzenkämmen</div>
+        <div class="cat-sub">Jeden Tag einmal kämmen — für gesundes Fell und happy Katzen</div>
+        <div class="cat-streak" id="catStreakInfo">Streak: <strong id="catStreak">0</strong> 🔥 Tage in Folge</div>
+      </div>
+      <button class="cat-btn" id="catBtn" onclick="toggleCat()">Heute erledigt?</button>
+    </div>
+    <div class="two-col">
+      <div class="card">
+        <div class="card-title"><i class="ti ti-calendar-week"></i> Diese Woche</div>
+        <div id="catWeek" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;"></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><i class="ti ti-chart-bar"></i> Statistik</div>
+        <div style="display:flex;justify-content:space-between;font-size:13px;color:#6b7280;margin-bottom:8px;"><span>Insgesamt gekämmt</span><span style="color:#a855f7;font-weight:700;" id="catTotal">0 Tage</span></div>
+        <div style="display:flex;justify-content:space-between;font-size:13px;color:#6b7280;"><span>Bester Streak</span><span style="color:#f5a623;font-weight:700;" id="catBestStreak">0 🔥</span></div>
+        <div style="margin-top:12px;background:#15161a;border-radius:8px;padding:10px 12px;font-size:12px;color:#6b7280;border:1px solid #252629;">
+          🐾 Tipp: Regelmäßiges Kämmen reduziert Haarballen und stärkt die Bindung zu deinen Katzen.
+        </div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px;">
+      <div class="card-title"><i class="ti ti-notes"></i> Katzen-Notizen</div>
+      <textarea class="notes-area" id="catNotes" placeholder="z.B. Namen der Katzen, besondere Beobachtungen..." style="min-height:80px;"></textarea>
+      <div style="margin-top:8px;display:flex;justify-content:flex-end;">
+        <button class="btn btn-sm" id="catSaveBtn" onclick="saveCatNotes()"><i class="ti ti-device-floppy"></i> Speichern</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════ EIGENE HABITS ═══════════ -->
+  <div class="page" id="page-custom">
+    <div class="page-title"><i class="ti ti-plus"></i> Eigene Gewohnheiten</div>
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card-title"><i class="ti ti-circle-plus"></i> Neue Gewohnheit hinzufügen</div>
+      <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
+        <input class="task-input" id="customHabitName" placeholder="Name (z.B. Meditation, Lesen, Spaziergang...)" style="flex:2;min-width:180px;">
+        <input class="task-input" id="customHabitIcon" placeholder="Emoji (z.B. 🧘)" style="width:80px;flex:none;text-align:center;">
+        <button class="btn" onclick="addCustomHabit()"><i class="ti ti-plus"></i> Hinzufügen</button>
+      </div>
+      <div style="font-size:11px;color:#3a3b40;">Tipp: Gib ein Emoji als Icon ein, z.B. 🧘 🏃 📚 🎮 💊 🎸</div>
+    </div>
+    <div id="customHabitList"></div>
+  </div>
+
+  <!-- ═══════════ HABITS OVERVIEW ═══════════ -->
+  <div class="page" id="page-habits">
+    <div class="page-title"><i class="ti ti-flame"></i> Gewohnheiten — Übersicht</div>
+    <div id="habitList"></div>
+  </div>
+
+  <!-- ═══════════ NOTES ═══════════ -->
+  <div class="page" id="page-notes">
+    <div class="page-title"><i class="ti ti-notes"></i> Notizen</div>
+    <textarea class="notes-area" id="notesArea" placeholder="Alles was dir durch den Kopf geht..."></textarea>
+    <div style="margin-top:10px;display:flex;justify-content:flex-end;">
+      <button class="btn" id="notesSaveBtn" onclick="saveNotes()"><i class="ti ti-device-floppy"></i> Speichern</button>
+    </div>
+  </div>
+
+  <!-- ═══════════ CHALLENGE LOG ═══════════ -->
+  <div class="page" id="page-challenge">
+    <div class="page-title"><i class="ti ti-trophy"></i> 100-Tage-Challenge</div>
+    <div class="two-col" style="margin-bottom:16px;">
+      <div class="card" style="text-align:center;"><div style="font-size:11px;color:#6b7280;margin-bottom:4px;">Startgewicht</div><div style="font-size:32px;font-weight:700;">120 <span style="font-size:16px;color:#6b7280;">kg</span></div></div>
+      <div class="card" style="text-align:center;"><div style="font-size:11px;color:#6b7280;margin-bottom:4px;">Zielgewicht</div><div style="font-size:32px;font-weight:700;color:#00d4aa;">&lt;100 <span style="font-size:16px;color:#6b7280;">kg</span></div></div>
+    </div>
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card-title"><i class="ti ti-scale"></i> Gewicht eintragen</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <input class="task-input" id="weightInput" placeholder="Aktuelles Gewicht (kg)" type="number" step="0.1" style="max-width:220px;">
+        <button class="btn" onclick="logWeight()"><i class="ti ti-plus"></i> Eintragen</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><i class="ti ti-calendar"></i> Gewichtsverlauf</div>
+      <div id="weightLog"><div class="empty-state"><i class="ti ti-scale"></i><p>Noch kein Gewicht eingetragen</p></div></div>
+    </div>
+  </div>
+
+</main>
+</div>
+
+<script>
+// ── Storage ──
+const store={
+  get(k){try{return JSON.parse(localStorage.getItem('cd5_'+k))}catch{return null}},
+  set(k,v){localStorage.setItem('cd5_'+k,JSON.stringify(v))}
+};
+const pad=x=>String(x).padStart(2,'0');
+const fmt=s=>pad(Math.floor(s/60))+':'+pad(s%60);
+
+// ── Mobile sidebar ──
+function toggleSidebar(){
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('overlay').classList.toggle('open');
+}
+function closeSidebar(){
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('overlay').classList.remove('open');
+}
+
+// ── Clock ──
+function updateClock(){
+  const n=new Date();
+  document.getElementById('liveClock').textContent=pad(n.getHours())+':'+pad(n.getMinutes())+':'+pad(n.getSeconds());
+  const pct=Math.round(((n.getHours()*60+n.getMinutes())/(24*60))*100);
+  document.getElementById('dayProgress').style.width=pct+'%';
+  document.getElementById('dayPct').textContent=pct+'% des Tages';
+  const days=['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
+  const months=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+  document.getElementById('dayTitle').textContent=days[n.getDay()]+', '+n.getDate()+'. '+months[n.getMonth()];
+}
+setInterval(updateClock,1000);updateClock();
+
+// ── Challenge Badge ──
+if(!store.get('challengeStart'))store.set('challengeStart',new Date().toISOString());
+function updateChallengeBadge(){
+  const diff=Math.floor((Date.now()-new Date(store.get('challengeStart')))/(864e5))+1;
+  const day=Math.min(100,Math.max(1,diff));
+  document.getElementById('cbDay').textContent=day;
+  document.getElementById('cbBar').style.width=day+'%';
+  document.getElementById('cbPct').textContent=day+'%';
+}
+updateChallengeBadge();
+
+// ── Navigation ──
+function navigate(page,btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  btn.classList.add('active');
+  closeSidebar();
+}
+
+// ── Week renderer helper ──
+function renderWeekDots(containerId,history,accentColor,bgDone){
+  const days=['Mo','Di','Mi','Do','Fr','Sa','So'];
+  const today=new Date(),monday=new Date(today);
+  monday.setDate(today.getDate()-((today.getDay()+6)%7));
+  document.getElementById(containerId).innerHTML=days.map((d,i)=>{
+    const date=new Date(monday);date.setDate(monday.getDate()+i);
+    const ds=date.toDateString(),done=history.includes(ds),isToday=ds===today.toDateString();
+    return`<div style="display:flex;flex-direction:column;align-items:center;gap:5px;flex:1;">
+      <div style="font-size:11px;color:${isToday?accentColor:'#6b7280'};font-weight:${isToday?'600':'400'};">${d}</div>
+      <div style="width:30px;height:30px;border-radius:7px;display:flex;align-items:center;justify-content:center;background:${done?bgDone:isToday?'#1e2025':'#1a1b1e'};border:1.5px solid ${done?accentColor:isToday?'#3a3b40':'#252629'};font-size:13px;color:${accentColor};">${done?'✓':''}</div>
+    </div>`;
+  }).join('');
+}
+
+// ── Tasks ──
+let tasks=store.get('tasks')||[];
+function saveTasks(){store.set('tasks',tasks);}
+function renderTasks(){
+  const l=document.getElementById('taskList');
+  if(!tasks.length){l.innerHTML='<div class="empty-state"><i class="ti ti-clipboard"></i><p>Keine Aufgaben — füge welche hinzu!</p></div>';return;}
+  l.innerHTML=tasks.map((t,i)=>`<div class="task-item ${t.done?'done':''}">
+    <button class="task-check" onclick="toggleTask(${i})">${t.done?'<i class="ti ti-check" style="color:#0f1011;font-size:11px;"></i>':''}</button>
+    <span class="task-text">${t.text}</span>
+    <button class="task-delete" onclick="deleteTask(${i})"><i class="ti ti-trash" style="font-size:15px;"></i></button>
+  </div>`).join('');
+}
+function addTask(){const i=document.getElementById('taskInput');const v=i.value.trim();if(!v)return;tasks.unshift({text:v,done:false});saveTasks();renderTasks();i.value='';}
+function toggleTask(i){tasks[i].done=!tasks[i].done;saveTasks();renderTasks();}
+function deleteTask(i){tasks.splice(i,1);saveTasks();renderTasks();}
+function clearDone(){tasks=tasks.filter(t=>!t.done);saveTasks();renderTasks();}
+renderTasks();
+
+// ── Treadmill ──
+let treadSecs=3600,treadRunning=false,treadIv=null;
+function startTread(){if(treadRunning)return;treadRunning=true;document.getElementById('treadStatus').textContent='⏱ Läuft...';treadIv=setInterval(()=>{if(treadSecs<=0){clearInterval(treadIv);treadRunning=false;document.getElementById('treadStatus').textContent='✅ 60 Min geschafft!';return;}treadSecs--;document.getElementById('treadTimer').textContent=fmt(treadSecs);},1000);}
+function pauseTread(){if(!treadRunning)return;clearInterval(treadIv);treadRunning=false;document.getElementById('treadStatus').textContent='⏸ Pausiert';}
+function resetTread(){clearInterval(treadIv);treadRunning=false;treadSecs=3600;document.getElementById('treadTimer').textContent='60:00';document.getElementById('treadStatus').textContent='Bereit zum Starten';}
+
+// ── Squats ──
+let squatCount=store.get('squatCount')||0,squatAlarmActive=false,squatAlarmIv=null;
+function updateSquatDisplay(){document.getElementById('squatCount').textContent=squatCount;}
+function logSquats(){squatCount+=10;store.set('squatCount',squatCount);updateSquatDisplay();document.getElementById('squatNext').textContent='✅ +10 eingetragen!';setTimeout(()=>document.getElementById('squatNext').textContent='Nächste Runde in 45 Min',2000);}
+function resetSquats(){squatCount=0;store.set('squatCount',0);updateSquatDisplay();}
+function toggleSquatAlarm(){squatAlarmActive=!squatAlarmActive;const b=document.getElementById('squatAlarmBtn');if(squatAlarmActive){b.textContent='🔕 Alarm deaktivieren';b.style.color='#00d4aa';squatAlarmIv=setInterval(()=>alert('Zeit für 10 Kniebeugen! 💪'),45*60*1000);}else{b.textContent='🔔 Alarm (45 Min)';b.style.color='';clearInterval(squatAlarmIv);}}
+updateSquatDisplay();
+
+// ── Workout ──
+let workout=store.get('workout')||['Liegestütze 3×15','Dips 3×10','Klimmzüge / Rudern 3×8','Kniebeugen 3×20','Rumpf 3×30 Sek'];
+function saveWorkout(){store.set('workout',workout);}
+function renderWorkout(){document.getElementById('workoutList').innerHTML=workout.map((w,i)=>`<div class="task-item"><span class="task-text">${w}</span><button class="task-delete" onclick="deleteWorkout(${i})"><i class="ti ti-trash" style="font-size:15px;"></i></button></div>`).join('') || '<div class="empty-state"><i class="ti ti-dumbbell"></i><p>Keine Übungen</p></div>';}
+function addWorkout(){const i=document.getElementById('workoutInput');const v=i.value.trim();if(!v)return;workout.push(v);saveWorkout();renderWorkout();i.value='';}
+function deleteWorkout(i){workout.splice(i,1);saveWorkout();renderWorkout();}
+renderWorkout();
+
+// ── Diet ──
+let meals=store.get('meals')||[],waterL=store.get('water')||0;
+function saveMeals(){store.set('meals',meals);}
+function updateMacros(){
+  const kc=meals.reduce((s,m)=>s+m.kcal,0),pr=meals.reduce((s,m)=>s+m.prot,0),w=parseFloat(waterL.toFixed(1));
+  document.getElementById('kcalVal').textContent=Math.round(kc);
+  document.getElementById('protVal').textContent=Math.round(pr);
+  document.getElementById('waterVal').textContent=w.toFixed(1);
+  document.getElementById('kcalLeft').textContent=Math.max(0,1500-Math.round(kc))+' kcal verbleibend';
+  document.getElementById('protLeft').textContent=Math.max(0,150-Math.round(pr))+'g verbleibend';
+  document.getElementById('waterLeft').textContent=Math.max(0,parseFloat((3-w).toFixed(1)))+'L verbleibend';
+  [['kcalBar','sKcalBar',kc,1500],['protBar','sProtBar',pr,150]].forEach(([a,b,v,max])=>{const p=Math.min(100,Math.round((v/max)*100));[a,b].forEach(id=>{const el=document.getElementById(id);if(el)el.style.width=p+'%';});});
+  [['waterBar','sWaterBar',w,3]].forEach(([a,b,v,max])=>{const p=Math.min(100,Math.round((v/max)*100));[a,b].forEach(id=>{const el=document.getElementById(id);if(el)el.style.width=p+'%';});});
+  document.getElementById('sKcal').textContent=Math.round(kc);
+  document.getElementById('sProt').textContent=Math.round(pr);
+  document.getElementById('sWater').textContent=w.toFixed(1);
+}
+function renderMeals(){
+  const log=document.getElementById('mealLog');
+  if(!meals.length){log.innerHTML='<div class="empty-state"><i class="ti ti-bowl-spoon"></i><p>Noch keine Mahlzeiten</p></div>';updateMacros();return;}
+  log.innerHTML=meals.map((m,i)=>`<div class="meal-item"><div><div class="meal-name">${m.name}</div><div class="meal-macros">${m.prot}g Protein</div></div><div style="display:flex;align-items:center;gap:10px;"><span class="meal-kcal">${m.kcal} kcal</span><button class="task-delete" onclick="deleteMeal(${i})"><i class="ti ti-trash" style="font-size:15px;"></i></button></div></div>`).join('');
+  updateMacros();
+}
+function addMeal(){const n=document.getElementById('mealName').value.trim(),kc=parseFloat(document.getElementById('mealKcal').value)||0,pr=parseFloat(document.getElementById('mealProt').value)||0;if(!n)return;meals.push({name:n,kcal:kc,prot:pr});saveMeals();renderMeals();['mealName','mealKcal','mealProt'].forEach(id=>document.getElementById(id).value='');}
+function deleteMeal(i){meals.splice(i,1);saveMeals();renderMeals();}
+function addWater(l){waterL=parseFloat((waterL+l).toFixed(2));store.set('water',waterL);updateMacros();}
+function resetWater(){waterL=0;store.set('water',0);updateMacros();}
+renderMeals();updateMacros();
+
+// ── Learn ──
+const defaultLearnTasks=[{text:'30 Minuten Kurs anschauen',done:false},{text:'Notizen zum Gelernten machen',done:false},{text:'Eine Aufgabe / Übung lösen',done:false}];
+let learnTasks=store.get('learnTasks')||defaultLearnTasks;
+let learnSecs=1800,learnRunning=false,learnIv=null;
+let learnStreak=store.get('learnStreak')||0,learnDaysTotal=store.get('learnDaysTotal')||0,learnHistory=store.get('learnHistory')||[];
+function saveLearnTasks(){store.set('learnTasks',learnTasks);}
+function renderLearnChecklist(){
+  document.getElementById('learnChecklist').innerHTML=learnTasks.map((t,i)=>`
+    <div class="learn-check-item ${t.done?'done':''}">
+      <button class="lcheck" onclick="toggleLearnTask(${i})">${t.done?'<i class="ti ti-check" style="color:#0f1011;font-size:12px;"></i>':''}</button>
+      <span class="lcheck-text">${t.text}</span>
+      ${i===0?'<span class="lcheck-tag">Pflicht</span>':''}
+      <button class="task-delete" onclick="deleteLearnTask(${i})"><i class="ti ti-trash" style="font-size:14px;"></i></button>
+    </div>`).join('');
+  updateLearnToday();
+}
+function toggleLearnTask(i){learnTasks[i].done=!learnTasks[i].done;saveLearnTasks();renderLearnChecklist();checkLearnComplete();}
+function deleteLearnTask(i){learnTasks.splice(i,1);saveLearnTasks();renderLearnChecklist();}
+function addLearnTask(){const i=document.getElementById('learnTaskInput');const v=i.value.trim();if(!v)return;learnTasks.push({text:v,done:false});saveLearnTasks();renderLearnChecklist();i.value='';}
+function checkLearnComplete(){
+  if(!learnTasks.every(t=>t.done))return;
+  const today=new Date().toDateString(),lastDone=store.get('learnLastDone');
+  if(lastDone===today)return;
+  store.set('learnLastDone',today);learnDaysTotal++;store.set('learnDaysTotal',learnDaysTotal);
+  learnHistory.push(today);store.set('learnHistory',learnHistory);
+  const yesterday=new Date(Date.now()-864e5).toDateString();
+  learnStreak=lastDone===yesterday?learnStreak+1:1;store.set('learnStreak',learnStreak);
+  document.getElementById('learnStreak').textContent=learnStreak;
+  document.getElementById('learnDaysTotal').textContent=learnDaysTotal;
+  updateLearnToday();renderWeekDots('learnWeek',learnHistory,'#00d4aa','#0d2e28');
+}
+function updateLearnToday(){
+  const allDone=learnTasks.every(t=>t.done),doneCnt=learnTasks.filter(t=>t.done).length;
+  document.getElementById('learnTodayStatus').textContent=allDone?'Fertig für heute! 🎉':`${doneCnt} / ${learnTasks.length} erledigt`;
+  document.getElementById('learnTodayDone').textContent=allDone?'✅':'';
+  document.getElementById('sLearn').textContent=allDone?'✅':`${doneCnt}/${learnTasks.length}`;
+  document.getElementById('sLearnBar').style.width=learnTasks.length?Math.round((doneCnt/learnTasks.length)*100)+'%':'0%';
+}
+function startLearn(){if(learnRunning)return;learnRunning=true;document.getElementById('learnTimerStatus').textContent='📚 Lernzeit läuft...';learnIv=setInterval(()=>{if(learnSecs<=0){clearInterval(learnIv);learnRunning=false;document.getElementById('learnTimerStatus').textContent='✅ 30 Min geschafft!';if(learnTasks[0]&&!learnTasks[0].done){learnTasks[0].done=true;saveLearnTasks();renderLearnChecklist();checkLearnComplete();}return;}learnSecs--;document.getElementById('learnTimer').textContent=fmt(learnSecs);},1000);}
+function pauseLearn(){if(!learnRunning)return;clearInterval(learnIv);learnRunning=false;document.getElementById('learnTimerStatus').textContent='⏸ Pausiert';}
+function resetLearn(){clearInterval(learnIv);learnRunning=false;learnSecs=1800;document.getElementById('learnTimer').textContent='30:00';document.getElementById('learnTimerStatus').textContent='Bereit';}
+function saveCourseName(){store.set('courseName',document.getElementById('courseNameInput').value);store.set('courseProgress',document.getElementById('courseProgress').value);}
+document.getElementById('courseNameInput').value=store.get('courseName')||'';
+document.getElementById('courseProgress').value=store.get('courseProgress')||'';
+document.getElementById('learnStreak').textContent=learnStreak;
+document.getElementById('learnDaysTotal').textContent=learnDaysTotal;
+renderLearnChecklist();
+renderWeekDots('learnWeek',learnHistory,'#00d4aa','#0d2e28');
+
+// ── Valorant ──
+let valSets=store.get('valSets')||Array(10).fill(false);
+let valTimes=store.get('valTimes')||Array(10).fill('');
+let valHistory=store.get('valHistory')||[];
+let valStreak=store.get('valStreak')||0;
+let valTotalSessions=store.get('valTotalSessions')||0;
+const valMsgs=['Los geht\'s — Set 1 wartet!','Gut! Weiter so.','2 Sets done — stark!','Hälfte fast erreicht!','5/10 — du bist auf Kurs!','Über die Hälfte — drücken!','7 Sets — Endspurt!','Fast fertig — noch 2!','Letztes Set — alles geben!','✅ Alle 10 Sets — GG!'];
+
+function saveVal(){store.set('valSets',valSets);store.set('valTimes',valTimes);}
+function renderSetGrid(){
+  document.getElementById('setGrid').innerHTML=valSets.map((done,i)=>`
+    <div class="set-item ${done?'done':''}" onclick="toggleSet(${i})">
+      <div class="set-num">${done?'✓':i+1}</div>
+      <div class="set-label">100 Bots</div>
+      <input class="set-time-inp" type="number" placeholder="Sek" value="${valTimes[i]||''}"
+        onclick="event.stopPropagation()"
+        oninput="valTimes[${i}]=this.value;saveVal();updateValStats()"
+        title="Zeit in Sekunden eingeben">
+    </div>`).join('');
+  updateValStats();
+}
+function toggleSet(i){valSets[i]=!valSets[i];saveVal();renderSetGrid();if(valSets.every(Boolean))checkValComplete();}
+function updateValStats(){
+  const count=valSets.filter(Boolean).length;
+  const times=valTimes.map(Number).filter(v=>v>0);
+  document.getElementById('valSetsToday').textContent=count;
+  document.getElementById('sAim').textContent=count;
+  document.getElementById('sAimBar').style.width=Math.round((count/10)*100)+'%';
+  document.getElementById('valBots').textContent=count*100;
+  document.getElementById('valPct').textContent=Math.round((count/10)*100)+'%';
+  document.getElementById('valArc').setAttribute('stroke-dashoffset',289-(289*(count/10)));
+  document.getElementById('valMotivation').textContent=valMsgs[Math.min(count,9)];
+  if(times.length){
+    const best=Math.min(...times),avg=Math.round(times.reduce((a,b)=>a+b,0)/times.length);
+    document.getElementById('valBest').textContent=best+' Sek';
+    document.getElementById('valAvg').textContent='Ø Durchschnitt: '+avg+' Sek';
+  } else {
+    document.getElementById('valBest').textContent='– Sek';
+    document.getElementById('valAvg').textContent='Ø Durchschnitt: – Sek';
+  }
+  document.getElementById('valStreak').textContent=valStreak+' 🔥';
+  document.getElementById('valTotalSessions').textContent=valTotalSessions;
+}
+function checkValComplete(){
+  const today=new Date().toDateString(),lastDone=store.get('valLastDone');
+  if(lastDone===today)return;
+  store.set('valLastDone',today);valTotalSessions++;store.set('valTotalSessions',valTotalSessions);
+  valHistory.push(today);store.set('valHistory',valHistory);
+  const yesterday=new Date(Date.now()-864e5).toDateString();
+  valStreak=lastDone===yesterday?valStreak+1:1;store.set('valStreak',valStreak);
+  updateValStats();renderWeekDots('valWeek',valHistory,'#ff4655','#2a0a0e');
+}
+function resetSets(){valSets=Array(10).fill(false);valTimes=Array(10).fill('');saveVal();renderSetGrid();}
+function saveValNotes(){store.set('valNotes',document.getElementById('valNotes').value);const b=document.getElementById('valSaveBtn');b.innerHTML='<i class="ti ti-check"></i> Gespeichert!';setTimeout(()=>b.innerHTML='<i class="ti ti-device-floppy"></i> Speichern',1500);}
+document.getElementById('valNotes').value=store.get('valNotes')||'';
+renderSetGrid();
+renderWeekDots('valWeek',valHistory,'#ff4655','#2a0a0e');
+
+// ── Cat ──
+let catHistory=store.get('catHistory')||[];
+let catStreak=store.get('catStreak')||0;
+let catBestStreak=store.get('catBestStreak')||0;
+function renderCat(){
+  const today=new Date().toDateString(),done=catHistory.includes(today);
+  const btn=document.getElementById('catBtn');
+  btn.textContent=done?'✅ Heute erledigt!':'Heute erledigt?';
+  btn.classList.toggle('done',done);
+  document.getElementById('catStreak').textContent=catStreak;
+  document.getElementById('catTotal').textContent=catHistory.length+' Tage';
+  document.getElementById('catBestStreak').textContent=catBestStreak+' 🔥';
+  renderWeekDots('catWeek',catHistory,'#a855f7','#1e0d33');
+}
+function toggleCat(){
+  const today=new Date().toDateString();
+  if(catHistory.includes(today)){
+    catHistory=catHistory.filter(d=>d!==today);catStreak=Math.max(0,catStreak-1);
+  } else {
+    catHistory.push(today);
+    const yesterday=new Date(Date.now()-864e5).toDateString();
+    const lastDone=store.get('catLastDone');
+    catStreak=lastDone===yesterday?catStreak+1:1;
+    if(catStreak>catBestStreak){catBestStreak=catStreak;store.set('catBestStreak',catBestStreak);}
+    store.set('catLastDone',today);
+  }
+  store.set('catHistory',catHistory);store.set('catStreak',catStreak);
+  renderCat();
+}
+function saveCatNotes(){store.set('catNotes',document.getElementById('catNotes').value);const b=document.getElementById('catSaveBtn');b.innerHTML='<i class="ti ti-check"></i> Gespeichert!';setTimeout(()=>b.innerHTML='<i class="ti ti-device-floppy"></i> Speichern',1500);}
+document.getElementById('catNotes').value=store.get('catNotes')||'';
+renderCat();
+
+// ── Custom Habits ──
+let customHabits=store.get('customHabits')||[];
+function saveCustomHabits(){store.set('customHabits',customHabits);}
+function renderCustomHabits(){
+  const el=document.getElementById('customHabitList');
+  if(!customHabits.length){el.innerHTML='<div class="empty-state"><i class="ti ti-plus"></i><p>Noch keine eigenen Gewohnheiten — füge welche hinzu!</p></div>';return;}
+  const today=new Date().toDateString();
+  el.innerHTML=customHabits.map((h,i)=>`
+    <div class="custom-habit-card">
+      <div class="custom-habit-icon">${h.icon||'⭐'}</div>
+      <div class="custom-habit-body">
+        <div class="custom-habit-name">${h.name}</div>
+        <div class="custom-habit-streak">Streak: <strong>${h.streak||0} 🔥</strong></div>
+      </div>
+      <button class="custom-check-btn ${h.lastDone===today?'done':''}" onclick="toggleCustomHabit(${i})">${h.lastDone===today?'✓ Erledigt':'Erledigen'}</button>
+      <button class="task-delete" onclick="deleteCustomHabit(${i})" style="margin-left:4px;"><i class="ti ti-trash" style="font-size:15px;"></i></button>
+    </div>`).join('');
+}
+function addCustomHabit(){
+  const name=document.getElementById('customHabitName').value.trim();
+  const icon=document.getElementById('customHabitIcon').value.trim()||'⭐';
+  if(!name)return;
+  customHabits.push({name,icon,streak:0,lastDone:null});
+  saveCustomHabits();renderCustomHabits();
+  document.getElementById('customHabitName').value='';
+  document.getElementById('customHabitIcon').value='';
+}
+function toggleCustomHabit(i){
+  const today=new Date().toDateString();
+  if(customHabits[i].lastDone===today){customHabits[i].lastDone=null;customHabits[i].streak=Math.max(0,(customHabits[i].streak||0)-1);}
+  else{customHabits[i].lastDone=today;customHabits[i].streak=(customHabits[i].streak||0)+1;}
+  saveCustomHabits();renderCustomHabits();
+}
+function deleteCustomHabit(i){if(!confirm('Gewohnheit löschen?'))return;customHabits.splice(i,1);saveCustomHabits();renderCustomHabits();}
+renderCustomHabits();
+
+// ── Habits Overview ──
+const defaultHabits=[
+  {name:'Laufband 60 Min',icon:'ti-run',target:'täglich'},
+  {name:'Kniebeugen alle 45 Min',icon:'ti-body-scan',target:'täglich'},
+  {name:'Krafttraining',icon:'ti-dumbbell',target:'täglich'},
+  {name:'3L Wasser',icon:'ti-droplet',target:'täglich'},
+  {name:'1500 kcal einhalten',icon:'ti-salad',target:'täglich'},
+  {name:'30 Min Lernen',icon:'ti-book',target:'täglich'},
+  {name:'Aim Training (10 Sets)',icon:'ti-crosshair',target:'täglich'},
+  {name:'Katzen kämmen',icon:'ti-paw',target:'täglich'},
+];
+let habits=store.get('habits')||defaultHabits.map(h=>({...h,streak:0,lastDone:null}));
+function saveHabits(){store.set('habits',habits);}
+function renderHabits(){
+  const today=new Date().toDateString();
+  document.getElementById('habitList').innerHTML=habits.map((h,i)=>`
+    <div class="habit-card">
+      <div class="habit-top">
+        <div class="habit-name"><i class="ti ${h.icon}"></i>${h.name}</div>
+        <button class="habit-done-btn ${h.lastDone===today?'done':''}" onclick="toggleHabit(${i})">${h.lastDone===today?'✓ Erledigt':'Erledigen'}</button>
+      </div>
+      <div class="habit-streak">Streak: <strong>${h.streak} 🔥</strong> · ${h.target}</div>
+    </div>`).join('');
+}
+function toggleHabit(i){
+  const today=new Date().toDateString();
+  if(habits[i].lastDone===today){habits[i].lastDone=null;habits[i].streak=Math.max(0,habits[i].streak-1);}
+  else{habits[i].lastDone=today;habits[i].streak++;}
+  saveHabits();renderHabits();
+}
+renderHabits();
+
+// ── Notes ──
+document.getElementById('notesArea').value=store.get('notes')||'';
+function saveNotes(){store.set('notes',document.getElementById('notesArea').value);const b=document.getElementById('notesSaveBtn');b.innerHTML='<i class="ti ti-check"></i> Gespeichert!';setTimeout(()=>b.innerHTML='<i class="ti ti-device-floppy"></i> Speichern',1500);}
+
+// ── Weight Log ──
+let weightLog=store.get('weightLog')||[];
+function logWeight(){
+  const v=parseFloat(document.getElementById('weightInput').value);
+  if(!v||v<30||v>300)return;
+  weightLog.unshift({weight:v,date:new Date().toLocaleDateString('de-DE'),ts:Date.now()});
+  store.set('weightLog',weightLog);renderWeightLog();
+  document.getElementById('weightInput').value='';
+  document.getElementById('cbSub').textContent=v+'kg — noch '+Math.max(0,v-100).toFixed(1)+'kg bis Ziel';
+}
+function renderWeightLog(){
+  const el=document.getElementById('weightLog');
+  if(!weightLog.length){el.innerHTML='<div class="empty-state"><i class="ti ti-scale"></i><p>Noch kein Gewicht eingetragen</p></div>';return;}
+  el.innerHTML=weightLog.slice(0,30).map((e,i)=>{
+    const prev=weightLog[i+1];const diff=prev?parseFloat((e.weight-prev.weight).toFixed(1)):null;
+    return`<div class="meal-item">
+      <div><div class="meal-name">${e.weight} kg</div><div class="meal-macros">${e.date}</div></div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        ${diff!==null?`<span style="font-size:12px;color:${diff<0?'#00d4aa':'#e05252'}">${diff<0?'↓':'↑'} ${Math.abs(diff)}kg</span>`:'<span style="font-size:12px;color:#3a3b40;">Start</span>'}
+        <button class="task-delete" onclick="deleteWeight(${i})"><i class="ti ti-trash" style="font-size:15px;"></i></button>
+      </div>
+    </div>`;
+  }).join('');
+}
+function deleteWeight(i){weightLog.splice(i,1);store.set('weightLog',weightLog);renderWeightLog();}
+renderWeightLog();
+</script>
+</body>
+</html>
+HTMLEOF
+echo "Done — $(wc -c < /mnt/user-data/outputs/cesur_dashboard.html) bytes"
